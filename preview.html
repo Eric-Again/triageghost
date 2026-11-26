@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TriageGhost — Preview (not the Jira panel)</title>
+<style>
+  body { font-family: -apple-system, system-ui, sans-serif; margin: 16px; color: #172b4d; background: #f4f5f7; }
+  .card { background: #fff; border: 1px solid #dfe1e6; border-radius: 8px; padding: 16px; margin-bottom: 12px; }
+  h1 { font-size: 20px; } h2 { font-size: 15px; margin: 0 0 8px; }
+  textarea, input { width: 100%; box-sizing: border-box; font: inherit; padding: 8px; border: 1px solid #dfe1e6; border-radius: 4px; margin-bottom: 8px; }
+  textarea { min-height: 110px; }
+  button { font: inherit; background: #0052cc; color: #fff; border: 0; border-radius: 4px; padding: 10px 16px; }
+  .score { font-size: 28px; font-weight: 700; }
+  .ok { color: #006644; } .miss { color: #bf2600; }
+  li { margin-bottom: 6px; }
+  .note { font-size: 13px; color: #5e6c84; }
+</style>
+</head>
+<body>
+<h1>👻 TriageGhost — preview</h1>
+<p class="note">This is a phone preview of the scoring logic only. The real app is a
+Jira issue panel (Forge, <code>jira:issuePanel</code>). It reads a Jira issue
+inside Jira — no data leaves Jira, no external calls.</p>
+
+<div class="card">
+  <h2>Try an issue</h2>
+  <input id="summary" value="Login open redirect chains to account takeover">
+  <textarea id="desc">Repro steps: 1. go to login. Scope: *.example.com in scope. Impact: any account, severity high. Owner: Eric, next step test the chain. Duplicate check done on the board.</textarea>
+  <label>Comments: <input id="comments" type="number" value="2" style="width:70px"></label>
+  <br><br>
+  <button onclick="run()">Score this issue</button>
+  <button onclick="loadBare()" style="background:#5e6c84">Load a bare issue</button>
+</div>
+
+<div class="card" id="out" style="display:none">
+  <div class="score" id="score"></div>
+  <div id="verdict"></div>
+  <h2>Found</h2>
+  <ul id="found"></ul>
+  <h2>Missing — do these first</h2>
+  <ul id="missing"></ul>
+</div>
+
+<script>
+const PATTERNS = [
+  { name: "Reproduction steps", points: 20, test: "Add exact steps to reproduce, with expected vs actual.", words: ["repro", "reproduce", "steps to reproduce"] },
+  { name: "Scope stated", points: 18, test: "Write the scope decision line: host, scope rule quoted, IN or OUT.", words: ["scope", "in scope", "out of scope"] },
+  { name: "Severity + impact in one sentence", points: 15, test: "State impact in one sentence, with the two accounts / environments named.", words: ["impact", "severity", "critical", "high"] },
+  { name: "Owner + next step", points: 12, test: "Name an owner and one concrete next test, not just a label.", words: ["owner", "assignee", "next step"] },
+  { name: "Duplicate check done", points: 12, test: "Search the board for the error string / function names before filing.", words: ["duplicate", "dupe", "board"] },
+  { name: "Chaining noted", points: 13, test: "A low bug is a link: write what it lets you reach next.", words: ["chain", "chaining", "self-xss"] },
+  { name: "Discussion present", points: 10, test: "Comments show the issue was discussed, not just filed.", words: [] },
+];
+function scoreIssue(summary, description, commentCount) {
+  const text = (summary + " " + description).toLowerCase();
+  const has = (...words) => words.some(w => new RegExp("\\b" + w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\b").test(text));
+  const fired = [], missing = [];
+  for (const p of PATTERNS) {
+    const ok = p.words.length === 0 ? commentCount > 0 : has(...p.words);
+    (ok ? fired : missing).push(p);
+  }
+  let score = fired.reduce((s, c) => s + c.points, 0);
+  const known = has("known issue", "known-issue", "already reported");
+  if (known) score = Math.min(score, 50);
+  score = Math.max(0, Math.min(100, score));
+  const verdict = score >= 70 ? "Ready to hunt" : score >= 40 ? "Worth a look" : "Needs triage first";
+  return { score, verdict, known, fired, missing };
+}
+function run() {
+  const r = scoreIssue(document.getElementById("summary").value, document.getElementById("desc").value, +document.getElementById("comments").value || 0);
+  document.getElementById("out").style.display = "block";
+  document.getElementById("score").textContent = r.score + " / 100";
+  document.getElementById("verdict").textContent = r.verdict + (r.known ? " — known-issue overlap, capped at 50" : "");
+  document.getElementById("found").innerHTML = r.fired.map(c => `<li class="ok">${c.name} (+${c.points}) — ${c.test}</li>`).join("") || "<li>None yet.</li>";
+  document.getElementById("missing").innerHTML = r.missing.map(c => `<li class="miss">${c.name} (+${c.points}) — ${c.test}</li>`).join("") || "<li>Nothing missing.</li>";
+}
+function loadBare() {
+  document.getElementById("summary").value = "Login broken";
+  document.getElementById("desc").value = "";
+  document.getElementById("comments").value = 0;
+  run();
+}
+run();
+</script>
+</body>
+</html>

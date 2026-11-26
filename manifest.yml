@@ -1,0 +1,25 @@
+modules:
+  jira:issuePanel:
+    - key: triage-ghost-issue-panel
+      resource: main
+      resolver:
+        function: resolver
+      render: native
+      title: TriageGhost
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+  function:
+    - key: resolver
+      handler: index.handler
+resources:
+  - key: main
+    path: src/frontend/index.jsx
+app:
+  runtime:
+    name: nodejs24.x
+  id: <your app id — assigned by `forge create`, do not invent one>
+  licensing:
+    enabled: false
+permissions:
+  scopes:
+    - read:jira-work
+    - read:comment:jira
