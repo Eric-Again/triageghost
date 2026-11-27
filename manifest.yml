@@ -16,8 +16,7 @@ resources:
 app:
   runtime:
     name: nodejs24.x
-  id: <id: ari:cloud:ecosystem::app/40f8d6e5-5e25-4b22-9df8-018675c8359d
- >
+  id: ari:cloud:ecosystem::app/40f8d6e5-5e25-4b22-9df8-018675c8359d
   licensing:
     enabled: false
 permissions:
