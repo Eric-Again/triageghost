@@ -63,7 +63,8 @@ jobs:
             git config user.email "github-actions[bot]@users.noreply.github.com"
             git add manifest.yml
             git commit -m "Register Forge app id" || true
-            git push || true
+            # checkout runs detached, so plain `git push` has nowhere to go
+            git push origin HEAD:main || true
           else
             echo "App already registered, skipping."
           fi
