@@ -55,8 +55,6 @@ jobs:
       - name: Install Forge CLI
         run: npm install -g @forge/cli@16 --omit optional
       - run: forge settings set usage-analytics false
-      - name: Lint
-        run: forge lint
       - name: Register app (first run only)
         run: |
           if grep -q "your app id" manifest.yml; then
@@ -69,6 +67,8 @@ jobs:
           else
             echo "App already registered, skipping."
           fi
+      - name: Lint
+        run: forge lint
       - name: Deploy
         run: forge deploy -e ${{ inputs.environment }}
       - name: Install on dev site (Jira)
