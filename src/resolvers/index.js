@@ -23,8 +23,3 @@ export async function getTriage(payload) {
   const scored = scoreIssue({ summary, description, commentCount });
   return { issueKey, commentCount, ...scored };
 }
-
-export const handler = async (req) => {
-  const payload = typeof req?.payload === "string" ? JSON.parse(req.payload) : (req?.payload || {});
-  return await getTriage(payload);
-};
